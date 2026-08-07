@@ -9,6 +9,9 @@ library(corrplot)
 
 df <- read_excel("C:/Users/User/Desktop/data analytics/Customer Churn Prediction/dataset.xlsx")
 head(df)
+str(df)
+colnames(df)
+df <- df %>% select(-CustomerID)
 colnames(df)
 colSums(is.na(df))
 round(colMeans(is.na(df))*100,2)
@@ -32,3 +35,25 @@ ggplot(missing_df, aes(x = reorder(Variable, -MissingPercent),
 
 
 missmap(df,main="Missing Map",col=c('yellow','black'),Legend=TRUE)
+
+churn_reason <- df %>%
+  filter(`Churn Label` == "Yes") %>%
+  count(`Churn Reason`)
+
+churn_reason <- churn_reason %>%
+  mutate(
+    percentage = round(n / sum(n) * 100, 1),
+    label = paste0(percentage, "%")
+  )
+
+churn_reason
+
+ggplot(churn_reason, 
+       aes(x = percentage, y = reorder(`Churn Reason`, percentage),fill=`Churn Reason`)) +
+  geom_col() +
+  labs(
+    title = "Reasons for Customer Churn",
+    x = "Percentage of Churned Customers",
+    y = "Churn Reason"
+  ) +
+  theme(legend.position = "none")
