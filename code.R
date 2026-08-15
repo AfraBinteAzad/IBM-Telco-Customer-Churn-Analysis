@@ -11,8 +11,17 @@ df <- read_excel("C:/Users/User/Desktop/data analytics/Customer Churn Prediction
 head(df)
 str(df)
 colnames(df)
-df <- df %>% select(-CustomerID)
-colnames(df)
+
+variable_type_summary <- data.frame(
+  Variable_Type = c("Categorical", "Continuous"),
+  Count = c(
+    sum(sapply(df, function(x) is.character(x) || is.factor(x))),
+    sum(sapply(df, is.numeric))
+  )
+)
+
+variable_type_summary
+
 colSums(is.na(df))
 round(colMeans(is.na(df))*100,2)
 total_missingness <- sum(is.na(df))/(nrow(df)*ncol(df))*100
@@ -57,3 +66,44 @@ ggplot(churn_reason,
     y = "Churn Reason"
   ) +
   theme(legend.position = "none")
+
+charge <- df %>% filter(is.na(`Total Charges`)) %>% select(`Tenure Months`, `Monthly Charges`, `Total Charges`)
+charge
+
+df <- df %>%
+  mutate(`Total Charges` = ifelse(is.na(`Total Charges`) & `Tenure Months` == 0, 
+                                  0, `Total Charges`))
+
+sum(is.na(df$`Total Charges`))
+df <- df %>% select(-'Churn Value')
+colnames(df)
+
+df <- df %>%
+  mutate(
+    `Churn Reason` = ifelse(
+      `Churn Label` == "No",
+      "Not Applicable",
+      `Churn Reason`
+    )
+  )
+sum(is.na(df$`Churn Reason`))
+
+
+missing_df <- data.frame(
+  Variable = names(df),
+  MissingPercent = round(colMeans(is.na(df)) * 100, 2)
+)
+
+ggplot(missing_df, aes(x = reorder(Variable, -MissingPercent), 
+                       y = MissingPercent)) +
+  geom_col(fill = "steelblue") +
+  labs(title = "Percentage of Missing Values per Variable",
+       x = "Variable",
+       y = "Missing (%)")+
+  theme(
+    axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5)
+  )
+
+
+missmap(df,main="Missing Map",col=c('yellow','black'),Legend=TRUE)
+
