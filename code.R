@@ -2,10 +2,13 @@ install.packages('tidyverse')
 installed.packages('Amelia')
 install.packages('readxl')
 install.packages("corrplot")
+install.packages("leaflet")
 library(tidyverse)
 library(Amelia)
 library(readxl)
 library(corrplot)
+library(leaflet)
+
 
 df <- read_excel("C:/Users/User/Desktop/data analytics/Customer Churn Prediction/dataset.xlsx")
 head(df)
@@ -75,7 +78,7 @@ df <- df %>%
                                   0, `Total Charges`))
 
 sum(is.na(df$`Total Charges`))
-df <- df %>% select(-'Churn Value')
+df <- df %>% select(-'Churn Value',-'CustomerID',-'Count',-'Lat Long')
 colnames(df)
 
 df <- df %>%
@@ -106,4 +109,194 @@ ggplot(missing_df, aes(x = reorder(Variable, -MissingPercent),
 
 
 missmap(df,main="Missing Map",col=c('yellow','black'),Legend=TRUE)
+
+#EDA
+top_cities <- df %>%
+  count(City, sort = TRUE) %>%
+  slice_head(n = 30) %>%
+  pull(City)
+
+df %>%
+  filter(City %in% top_cities) %>%
+  ggplot(aes(x = reorder(City, -table(City)[City]), fill = `Churn Label`)) +
+  geom_bar() +
+  labs(
+    title = "Customer Churn Distribution by City",
+    x = "City",
+    y = "Number of Customers",
+    fill = "Churn Status"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Yes" = "blue",
+      "No" = "violet"
+    )
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 90, hjust = 1)
+  )
+
+
+
+gender_churn <- df %>% group_by(Gender) %>% summarise(
+  Customers=n(),
+  Churned = sum(`Churn Label` == "Yes"),
+  Churn_Rate = round(mean(`Churn Label` == "Yes") * 100, 2)
+)
+gender_churn
+
+ggplot(gender_churn, 
+       aes(x = Gender, y = Churn_Rate, fill = Gender)) +
+  geom_col(width = 0.6) +
+  geom_text(
+    aes(label = paste0(round(Churn_Rate, 1), "%")),
+    vjust = -0.5,
+    size = 5
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Male" = "#8E44AD",      # Purple
+      "Female" = "#E91E63"     # Pink
+    )
+  ) +
+  labs(
+    title = "Customer Churn Rate by Gender",
+    x = "Gender",
+    y = "Churn Rate (%)",
+    fill = "Gender"
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(gender_churn$Churn_Rate) + 5)
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold"),
+    legend.position = "right"
+  )
+
+ggplot(
+  gender_city,
+  aes(
+    x = reorder(City, n),
+    y = n,
+    fill = Gender
+  )
+) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(
+    values = c(
+      "Male" = "#8E44AD",
+      "Female" = "#E91E63"
+    )
+  ) +
+  labs(
+    title = "Customer Distribution by City and Gender",
+    x = "City",
+    y = "Number of Customers",
+    fill = "Gender"
+  ) +
+  coord_flip() +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold")
+  )
+gender_partner_churn <- df %>%
+  group_by(Gender, Partner) %>%
+  summarise(
+    Customers = n(),
+    Churned = sum(`Churn Label` == "Yes"),
+    Churn_Rate = round(mean(`Churn Label` == "Yes") * 100, 2),
+    .groups = "drop"
+  )
+
+gender_partner_churn
+
+ggplot(gender_partner_churn,
+       aes(x = Gender, y = Churn_Rate, fill = Partner)) +
+  geom_col(position = "dodge") +
+  geom_text(
+    aes(label = paste0(Churn_Rate, "%")),
+    position = position_dodge(width = 0.9),
+    vjust = -0.3
+  ) +scale_fill_manual(
+    values = c(
+      "Yes" = "#8E44AD",
+      "No" = "#E91E63"
+    )
+  ) +
+  labs(
+    title = "Churn Rate by Gender and Partner Status",
+    x = "Gender",
+    y = "Churn Rate (%)",
+    fill = "Partner"
+  ) +
+  theme_minimal()
+
+gender_dependents_churn <- df %>%
+  group_by(Gender, Dependents) %>%
+  summarise(
+    Customers = n(),
+    Churned = sum(`Churn Label` == "Yes"),
+    Churn_Rate = round(mean(`Churn Label` == "Yes") * 100, 2),
+    .groups = "drop"
+  )
+
+gender_dependents_churn
+
+ggplot(gender_dependents_churn,
+       aes(x = Gender, y = Churn_Rate, fill = Dependents)) +
+  geom_col(position = "dodge") +
+  geom_text(
+    aes(label = paste0(Churn_Rate, "%")),
+    position = position_dodge(width = 0.9),
+    vjust = -0.3
+  ) +scale_fill_manual(
+    values = c(
+      "Yes" = "#8E44AD",
+      "No" = "#E91E63"
+    )
+  ) +
+  labs(
+    title = "Churn Rate by Gender and Dependent Status",
+    x = "Gender",
+    y = "Churn Rate (%)",
+    fill = "Dependents"
+  ) +
+  theme_minimal()
+
+gender_senior_churn <- df %>%
+  group_by(Gender, `Senior Citizen`) %>%
+  summarise(
+    Customers = n(),
+    Churned = sum(`Churn Label` == "Yes"),
+    Churn_Rate = round(mean(`Churn Label` == "Yes") * 100, 2),
+    .groups = "drop"
+  )
+
+gender_senior_churn
+
+ggplot(gender_senior_churn,
+       aes(x = Gender, y = Churn_Rate, fill = `Senior Citizen`)) +
+  geom_col(position = "dodge") +
+  geom_text(
+    aes(label = paste0(Churn_Rate, "%")),
+    position = position_dodge(width = 0.9),
+    vjust = -0.3
+  ) +scale_fill_manual(
+    values = c(
+      "Yes" = "#8E44AD",
+      "No" = "#E91E63"
+    )
+  ) +
+  labs(
+    title = "Churn Rate by Gender and Senior Citizen Status",
+    x = "Gender",
+    y = "Churn Rate (%)",
+    fill = "Senior Citizen"
+  ) +
+  theme_minimal()
+
+
+
 
