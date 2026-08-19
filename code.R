@@ -297,6 +297,96 @@ ggplot(gender_senior_churn,
   ) +
   theme_minimal()
 
+ggplot(df, aes(
+  x = `Tenure Months`,
+  fill = `Churn Label`
+)) +
+  geom_histogram(
+    bins = 30,
+    position = "identity",
+    alpha = 0.6
+  ) +
+  labs(
+    title = "Customer Tenure Distribution by Churn Status",
+    x = "Tenure (Months)",
+    y = "Number of Customers",
+    fill = "Churn"
+  ) +
+  theme_minimal()
+
+
+# Reusable function: churn rate by any categorical variable
+plot_churn_rate <- function(data, var) {
+  summary_df <- data %>%
+    group_by(.data[[var]]) %>%
+    summarise(
+      Customers = n(),
+      Churned = sum(`Churn Label` == "Yes"),
+      Churn_Rate = round(mean(`Churn Label` == "Yes") * 100, 2),
+      .groups = "drop"
+    )
+  
+  print(summary_df)
+  
+  ggplot(summary_df, aes(x = reorder(.data[[var]], -Churn_Rate), y = Churn_Rate, fill = .data[[var]])) +
+    geom_col(width = 0.6) +
+    geom_text(aes(label = paste0(Churn_Rate, "%")), vjust = -0.5, size = 4) +
+    labs(
+      title = paste("Churn Rate by", var),
+      x = var,
+      y = "Churn Rate (%)"
+    ) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(face = "bold"),
+      legend.position = "none",
+      axis.text.x = element_text(angle = 0, hjust = 1)
+    )
+}
+
+# Apply to all service + account categorical columns
+service_vars <- c("Phone Service", "Multiple Lines", "Internet Service",
+                  "Online Security", "Online Backup", "Device Protection",
+                  "Tech Support", "Streaming TV", "Streaming Movies",
+                  "Contract", "Paperless Billing", "Payment Method")
+
+for (v in service_vars) {
+  print(plot_churn_rate(df, v))
+}
+
+continuous_vars <- c("Monthly Charges", "Total Charges", "Churn Score", "CLTV")
+
+# Boxplots by churn status
+for (v in continuous_vars) {
+  p <- ggplot(df, aes(x = `Churn Label`, y = .data[[v]], fill = `Churn Label`)) +
+    geom_boxplot() +
+    scale_fill_manual(values = c("Yes" = "#8E44AD", "No" = "#E91E63")) +
+    labs(title = paste(v, "by Churn Status"), x = "Churn Label", y = v) +
+    theme_minimal() +
+    theme(legend.position = "none")
+  print(p)
+}
+
+# Density plots (shape of distribution, split by churn)
+for (v in continuous_vars) {
+  p <- ggplot(df, aes(x = .data[[v]], fill = `Churn Label`)) +
+    geom_density(alpha = 0.5) +
+    scale_fill_manual(values = c("Yes" = "#8E44AD", "No" = "#E91E63")) +
+    labs(title = paste("Distribution of", v, "by Churn"), x = v, y = "Density") +
+    theme_minimal()
+  print(p)
+}
+
+
+cor_data <- df %>%
+  select(all_of(continuous_vars), `Tenure Months`) %>%
+  mutate(across(everything(), as.numeric))
+
+cor_matrix <- cor(cor_data, use = "complete.obs")
+
+corrplot(cor_matrix, method = "color", type = "upper",
+         addCoef.col = "black", tl.col = "black", tl.srt = 45,
+         title = "Correlation Between Continuous Variables", mar = c(0,0,2,0))
 
 
 
