@@ -174,6 +174,12 @@ ggplot(gender_churn,
     plot.title = element_text(face = "bold"),
     legend.position = "right"
   )
+gender_city <- df %>%
+  group_by(City, Gender) %>%
+  summarise(
+    n = n(),
+    .groups = "drop"
+  )
 
 ggplot(
   gender_city,
@@ -389,4 +395,62 @@ corrplot(cor_matrix, method = "color", type = "upper",
          title = "Correlation Between Continuous Variables", mar = c(0,0,2,0))
 
 
+colnames(df)
 
+hist(
+  df$`Churn Score`,
+  breaks = 20,
+  main = "Distribution of Churn Score",
+  xlab = "Churn Score"
+)
+
+df %>%
+  group_by(`Churn Label`) %>%
+  summarise(
+    Count = n(),
+    Mean = mean(`Churn Score`, na.rm = TRUE),
+    Median = median(`Churn Score`, na.rm = TRUE),
+    SD = sd(`Churn Score`, na.rm = TRUE),
+    Min = min(`Churn Score`, na.rm = TRUE),
+    Max = max(`Churn Score`, na.rm = TRUE)
+  )
+
+ggplot(df, aes(x = `Churn Label`,
+               y = `Churn Score`,
+               fill = `Churn Label`)) +
+  geom_boxplot() +
+  labs(
+    title = "Churn Score by Churn Status",
+    x = "Churn Status",
+    y = "Churn Score"
+  ) +
+  theme_minimal() 
+
+df %>%
+  group_by(`Churn Label`) %>%
+  summarise(
+    Mean_Churn_Score = mean(`Churn Score`, na.rm = TRUE),
+    Median_Churn_Score = median(`Churn Score`, na.rm = TRUE)
+  )
+
+updated_df <- df %>% select(City,
+                            Gender,
+                            Partner,
+                            `Senior Citizen`,
+                            Dependents,
+                            `Online Security`,
+                            `Online Backup`,
+                            `Internet Service`,
+                            `Device Protection`,
+                            `Tech Support`,
+                            `Payment Method`,
+                            `Monthly Charges`,
+                            'Churn Score',
+                            CLTV,
+                            `Churn Label`)
+
+colnames(updated_df)
+
+cat_val <- c("City","Gender","Partner","Senior Citizen","Dependents","Online Security","Online Backup",
+             "Internet Service","Device Protection","Tech Support","Payment Method","Churn Label")
+cont_val <- c("Monthly Charges","Churn Score","CLTV")
