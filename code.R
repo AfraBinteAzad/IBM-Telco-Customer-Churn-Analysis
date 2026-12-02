@@ -430,8 +430,7 @@ df %>%
   group_by(`Churn Label`) %>%
   summarise(
     Mean_Churn_Score = mean(`Churn Score`, na.rm = TRUE),
-    Median_Churn_Score = median(`Churn Score`, na.rm = TRUE)
-  )
+    Median_Churn_Score = median(`Churn Score`, na.rm = TRUE))
 
 updated_df <- df %>% select(City,
                             Gender,
@@ -454,3 +453,5 @@ colnames(updated_df)
 cat_val <- c("City","Gender","Partner","Senior Citizen","Dependents","Online Security","Online Backup",
              "Internet Service","Device Protection","Tech Support","Payment Method","Churn Label")
 cont_val <- c("Monthly Charges","Churn Score","CLTV")
+
+
